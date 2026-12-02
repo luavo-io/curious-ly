@@ -146,6 +146,14 @@ input:focus{outline:3px solid var(--lime)}
 footer{border-top:1.5px solid var(--ink);margin-top:60px;padding:30px 0;color:var(--mute);font-size:.9rem}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:11px 22px;border-radius:99px;font-weight:700;z-index:70;animation:pg .3s}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== CHRISTMAS LOGO (1 Dec – 1 Jan only; switched on/off by xmasApply) ===== */
+body.xmas .bar{height:88px}
+.lights{position:absolute;inset:-1px -5px;pointer-events:none;z-index:3}
+.lb{position:absolute;width:13px;height:24px;transform-origin:50% 100%;filter:drop-shadow(0 0 3px var(--c))}
+.lb svg{width:100%;height:100%;display:block;overflow:visible;animation:twk 2.6s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes twk{50%{filter:brightness(1.35)}}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:25}
 </style>
 </head>
 <body>
@@ -1197,11 +1205,46 @@ addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu()});
 
 document.querySelectorAll(".ig").forEach(b=>b.onclick=()=>bubble("Coming soon…",b));
 ["#streak","#streak2"].forEach(q=>$(q).onclick=showStreak);
-const _st=updateStreak();route();if(_st.first)setTimeout(showStreak,700);setTimeout(checkBadges,_st.first?2200:800);
+/* ===== SNOW (only while the Christmas window is on; button in the header toggles it) ===== */
+let snowCv=null,snowRAF=0,snowOff=null;
+const snowWanted=()=>!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+function snowStart(){
+  if(snowCv)return;const cv=document.createElement("canvas");cv.id="snow";cv.setAttribute("aria-hidden","true");document.body.appendChild(cv);snowCv=cv;
+  const x=cv.getContext("2d");let w=0,h=0,F=[];
+  const mk=init=>({x:Math.random()*w,y:init?Math.random()*h:-12,r:1.6+Math.random()*3.6,v:.45+Math.random()*1,ph:Math.random()*6.28,sw:.4+Math.random()*.9,a:.75+Math.random()*.25});
+  const size=()=>{const d=Math.min(window.devicePixelRatio||1,2);w=innerWidth;h=innerHeight;cv.width=w*d;cv.height=h*d;cv.style.width=w+"px";cv.style.height=h+"px";x.setTransform(d,0,0,d,0,0);const n=Math.round(Math.min(110,Math.max(45,w*h/9000)));while(F.length<n)F.push(mk(true));F.length=n};
+  size();addEventListener("resize",size);snowOff=()=>removeEventListener("resize",size);
+  const step=()=>{x.clearRect(0,0,w,h);
+    for(const f of F){f.ph+=.012*f.sw;f.y+=f.v*(.55+f.r/5);f.x+=Math.sin(f.ph)*.5+.12;if(f.y>h+10||f.x>w+10){f.y=-12;f.x=Math.random()*w}if(f.x<-10)f.x=w+8;
+      x.globalAlpha=f.a;x.beginPath();x.arc(f.x,f.y,f.r,0,6.283);x.fillStyle="#ffffff";x.fill();x.lineWidth=1;x.strokeStyle="rgba(70,110,170,.5)";x.stroke();
+      if(f.r>3.4){x.strokeStyle="rgba(70,110,170,.55)";x.lineWidth=1;for(let k=0;k<3;k++){const a=k*Math.PI/3+f.ph*.2;x.beginPath();x.moveTo(f.x-Math.cos(a)*(f.r+2.5),f.y-Math.sin(a)*(f.r+2.5));x.lineTo(f.x+Math.cos(a)*(f.r+2.5),f.y+Math.sin(a)*(f.r+2.5));x.stroke()}}}
+    x.globalAlpha=1;snowRAF=requestAnimationFrame(step)};
+  step()}
+function snowStop(){if(snowRAF)cancelAnimationFrame(snowRAF);snowRAF=0;if(snowOff)snowOff();snowOff=null;if(snowCv)snowCv.remove();snowCv=null}
+function snowSync(xmas){if(xmas&&snowWanted())snowStart();else snowStop()}
+/* ===== CHRISTMAS LOGO: lights on the logo outline from 1 Dec to 1 Jan, normal again from 2 Jan ===== */
+const xmasOn=()=>{const t=todayKey();return t>="2026-12-01"&&t<="2027-01-01"};
+function xmasApply(){
+  const on=xmasOn(),lg=document.querySelector(".logo"),ex=lg&&lg.querySelector(".lights");
+  document.body.classList.toggle("xmas",on);snowSync(on);
+  if(!lg)return;if(!on){if(ex)ex.remove();return}if(ex)return;
+  const segs=[[[187,18],[197,28],[193,46],[171,56]],[[171,56],[148,66],[112,67],[90,66]],[[90,66],[55,66],[20,62],[9,44]],[[9,44],[1,28],[19,12],[50,8]],[[50,8],[80,4],[125,3],[158,6]],[[158,6],[178,8],[191,15],[197,29]]],P=[];
+  segs.forEach(g=>{for(let i=0;i<=40;i++){const t=i/40,u=1-t;P.push([u*u*u*g[0][0]+3*u*u*t*g[1][0]+3*u*t*t*g[2][0]+t*t*t*g[3][0],u*u*u*g[0][1]+3*u*u*t*g[1][1]+3*u*t*t*g[2][1]+t*t*t*g[3][1]])}});
+  const cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+Math.hypot((P[i][0]-P[i-1][0]),(P[i][1]-P[i-1][1])*.7));
+  const tot=cum[cum.length-1],cx=P.reduce((a,p)=>a+p[0],0)/P.length,cy=P.reduce((a,p)=>a+p[1],0)/P.length;
+  const F=[.04,.13,.23,.34,.46,.55,.65,.74,.83,.91],C=["#e03131","#f5b700","#3b82f6","#2fb344","#e64980","#f5b700","#e03131","#3b82f6","#e64980","#2fb344"],A=[8,-12,14,-6,10,-14,6,-10,12,-8],H=[24,26,22,25,23,26,22,24,25,23];
+  const bulb=c=>'<svg viewBox="-22 -86 44 80" aria-hidden="true"><rect x="-9" y="-30" width="18" height="24" rx="3" fill="#2b3a2f" stroke="#101a33" stroke-width="3"/><path d="M-6 -18h12M-6 -24h12" stroke="#9aa79d" stroke-width="2"/><ellipse cx="0" cy="-54" rx="19" ry="28" fill="'+c+'" stroke="#101a33" stroke-width="4"/><ellipse cx="-7" cy="-62" rx="5" ry="9" fill="#fff" opacity=".6"/></svg>';
+  let h='';
+  F.forEach((f,k)=>{const tg=tot*f,i=cum.findIndex(c=>c>=tg),a=P[Math.max(i-2,0)],b=P[Math.min(i+2,P.length-1)],tx=b[0]-a[0],ty=(b[1]-a[1])*.7,l=Math.hypot(tx,ty)||1;
+    let nx=ty/l,ny=-tx/l;const x=P[i][0],y=P[i][1];if(((x-cx)*nx+(y-cy)*.7*ny)<0){nx=-nx;ny=-ny}
+    const ang=Math.atan2(nx,-ny)*180/Math.PI+A[k];
+    h+='<span class="lb" style="left:'+(x/200*100).toFixed(2)+'%;top:'+(y/70*100).toFixed(2)+'%;height:'+H[k]+'px;width:'+(H[k]*.54).toFixed(1)+'px;--c:'+C[k]+';--d:'+(k*.37).toFixed(2)+'s;transform:translate(-50%,-100%) rotate('+ang.toFixed(1)+'deg)">'+bulb(C[k])+'</span>'});
+  const w=document.createElement("span");w.className="lights";w.setAttribute("aria-hidden","true");w.innerHTML=h;lg.appendChild(w)}
+const _st=updateStreak();route();xmasApply();if(_st.first)setTimeout(showStreak,700);setTimeout(checkBadges,_st.first?2200:800);
 /* Refresh automatically at local midnight */
 /* When the app is reopened on a new day (or the tab wakes up), go back to the home page so today's fact is showing */
 let lastDay=todayKey();
-function newDay(){const t=todayKey();if(t===lastDay)return;lastDay=t;const st=updateStreak();go("/");if(st.first)setTimeout(showStreak,700);setTimeout(checkBadges,2200)}
+function newDay(){const t=todayKey();if(t===lastDay)return;lastDay=t;xmasApply();const st=updateStreak();go("/");if(st.first)setTimeout(showStreak,700);setTimeout(checkBadges,2200)}
 let hiddenAt=0;
 document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();return}
   if(STANDALONE&&hiddenAt&&Date.now()-hiddenAt>20000&&cur!=="/")go("/");
